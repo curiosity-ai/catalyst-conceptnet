@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.1</TargetFrameworks>
+    <TargetFramework>net9.0</TargetFramework>
     <Platforms>AnyCPU</Platforms>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
@@ -57,7 +57,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Catalyst.ConceptNet" Version="1.0.31049" />
+    <ProjectReference Include="..\Catalyst.ConceptNet\Catalyst.ConceptNet.csproj" />
   </ItemGroup>
 
   <ItemGroup>
