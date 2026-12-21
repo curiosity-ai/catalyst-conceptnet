@@ -13,7 +13,14 @@ namespace Catalyst.ConceptNet
 {
     public static class Loader
     {
-        public static readonly MessagePackSerializerOptions LZ4Standard = MessagePackSerializerOptions.Standard.WithCompression(MessagePackCompression.Lz4Block);
+        //The resources were written by MessagePack 2 and 3, which checked neither nullable annotations nor required members;
+        //no decompressed-size cap, since a language's edges are larger than v4's 64 MB default
+        public static readonly MessagePackSerializerOptions LZ4Standard = new MessagePackSerializerOptions(new MessagePackFormatterResolver(MessagePackFormatterFactory.Default)
+        {
+            ValidateNullableAnnotations = false,
+            ValidateRequiredMembers     = false,
+            HashFloodingResistant       = false,
+        }).WithLz4Block(maxDecompressedSize: int.MaxValue);
         private static Dictionary<Language, Assembly> _assemblies = new Dictionary<Language, Assembly>();
         private static ConcurrentDictionary<Language, Lazy<ConceptNetWords>> _wordsCache = new ConcurrentDictionary<Language, Lazy<ConceptNetWords>>();
         private static ConcurrentDictionary<(Language from, Language to), Lazy<ConceptNetEdgesData>> _edges  = new ConcurrentDictionary<(Language from, Language to), Lazy<ConceptNetEdgesData>>();
