@@ -1,9 +1,18 @@
 variables:
-  buildPlatform: 'Any CPU'
+  solution:           './Catalyst.ConceptNet.sln'
+  buildPlatform:      'Any CPU'
   buildConfiguration: 'Release'
+  targetVersion:      yy.M.$(build.buildId)
 
 trigger:
-- main
+  branches:
+    include:
+    - main
+  paths:
+    exclude:
+    - Catalyst.ConceptNet.Prepare
+    - README.md
+    - DATA-CREDITS.md
 
 pool:
   vmImage: 'windows-latest'
@@ -11,33 +20,47 @@ pool:
 steps:
 - task: NuGetToolInstaller@1
 
+- task: PowerShell@2
+  displayName: 'Create CalVer Version'
+  inputs:
+    targetType: 'inline'
+    script: |
+      $dottedDate = (Get-Date).ToString("yy.M")
+      $buildID = $($env:BUILD_BUILDID)
+      $modBuildID = [int]$buildID % 65536  # ensure fits in int16
+      $newTargetVersion = "$dottedDate.$modBuildID"
+      Write-Host "##vso[task.setvariable variable=targetVersion;]$newTargetVersion"
+      Write-Host "Updated targetVersion to '$newTargetVersion'"
+
 - task: UseDotNet@2
-  displayName: 'Use .NET Core sdk'
+  displayName: 'Use .NET 10.0 SDK'
   inputs:
     packageType: sdk
-    version: 5.0.102
+    version: 10.x
+    includePreviewVersions: true
     installationPath: $(Agent.ToolsDirectory)/dotnet
 
 - task: DotNetCoreCLI@2
+  displayName: 'restore nuget'
   inputs:
     command: 'restore'
-    projects: '**/*.sln'
-  displayName: 'restore nuget'
+    projects: '$(solution)'
 
 - task: DotNetCoreCLI@2
   inputs:
     command: 'build'
-    projects: '**/*.sln'
-    arguments: '-c $(buildConfiguration) /p:Version=1.0.$(build.buildId)  /p:AllowUnsafeBlocks=True /p:LangVersion=latest'
+    projects: '$(solution)'
+    arguments: '-c $(buildConfiguration) /p:Version=$(targetVersion) /p:AllowUnsafeBlocks=True /p:LangVersion=latest'
 
 - task: DotNetCoreCLI@2
   inputs:
     command: 'pack'
-    packagesToPack: '**/Catalyst.ConceptNet.csproj'
+    packagesToPack: '$(solution)'
     versioningScheme: 'off'
     configuration: 'Release'
-    buildProperties: 'Version="1.0.$(build.buildId)";AllowUnsafeBlocks="True";LangVersion="latest"'
+    buildProperties: 'Version="$(targetVersion)";AllowUnsafeBlocks="True";LangVersion="latest"'
     nobuild: true
+
 
 - task: NuGetCommand@2
   displayName: 'push nuget'
@@ -45,4 +68,4 @@ steps:
     command: 'push'
     packagesToPush: '**/*.nupkg'
     nuGetFeedType: 'external'
-    publishFeedCredentials: 'nuget-curiosity'
+    publishFeedCredentials: 'nuget-curiosity-org'
